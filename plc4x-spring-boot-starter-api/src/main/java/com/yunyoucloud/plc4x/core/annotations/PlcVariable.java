@@ -108,4 +108,11 @@ public @interface PlcVariable {
 	 * @return 是否只读
 	 */
 	boolean onlyRead() default false;
+	
+	/**
+	 * 显示分组
+	 *
+	 * @return 分组名
+	 */
+	String displayGroup() default "默认";
 }
