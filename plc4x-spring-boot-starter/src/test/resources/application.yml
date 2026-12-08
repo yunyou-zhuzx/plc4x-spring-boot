@@ -5,11 +5,12 @@ plc:
       # 料库的 PLC 地址
       plc1:
         enable: true
-        ip: 192.168.10.73
+        ip: 192.168.10.203
         port: 102
         rack: 0
         slot: 1
         pduLength: 240
+        controllerType: 'S7_1200'
       # 板材出库（激光上料）小车的 PLC 地址
       plc2:
         enable: false
@@ -32,7 +33,7 @@ plc:
     connections:
       plc4:
         enable: true
-        ip: 10.31.128.115
+        ip: 192.168.10.203
         port: 4840
 
   modbus:

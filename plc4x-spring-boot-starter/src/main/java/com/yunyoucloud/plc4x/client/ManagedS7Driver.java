@@ -8,6 +8,7 @@ import org.apache.plc4x.java.s7.readwrite.S7Driver;
 import org.apache.plc4x.java.s7.readwrite.TPKTPacket;
 import org.apache.plc4x.java.s7.readwrite.context.S7DriverContext;
 import org.apache.plc4x.java.s7.readwrite.protocol.S7HSingleProtocolStackConfigurer;
+import org.apache.plc4x.java.s7.readwrite.protocol.ManagedS7Mux;
 import org.apache.plc4x.java.spi.connection.ProtocolStackConfigurer;
 import org.apache.plc4x.java.s7.readwrite.configuration.S7TcpTransportConfiguration;
 import org.apache.plc4x.java.s7.readwrite.protocol.S7HPlcConnection;
@@ -41,11 +42,11 @@ final class ManagedS7Driver extends S7Driver {
 	@Override
 	protected ProtocolStackConfigurer<TPKTPacket> getStackConfigurer() {
 		final ProtocolStackConfigurer<TPKTPacket> delegate = S7HSingleProtocolStackConfigurer.builder(TPKTPacket.class, TPKTPacket::staticParse)
-				.withProtocol(ManagedS7ProtocolLogic.class)
-				.withDriverContext(S7DriverContext.class)
-				.withPacketSizeEstimator(ByteLengthEstimator.class)
-				.withCorruptPacketRemover(CorruptPackageCleaner.class)
-				.build();
+			.withProtocol(ManagedS7ProtocolLogic.class)
+			.withDriverContext(S7DriverContext.class)
+			.withPacketSizeEstimator(ByteLengthEstimator.class)
+			.withCorruptPacketRemover(CorruptPackageCleaner.class)
+			.build();
 		return (configuration, pipeline, authentication, passive, listeners) -> {
 			final var protocol = delegate.configurePipeline(configuration, pipeline, authentication, passive, listeners);
 			ManagedProtocolResources.install(pipeline);
@@ -61,15 +62,15 @@ final class ManagedS7Driver extends S7Driver {
 		}
 		final String[] endpoints = matcher.group(1).split("/", -1);
 		if (endpoints.length > 2 || StrUtil.isBlank(endpoints[0])
-				|| endpoints.length == 2 && StrUtil.isBlank(endpoints[1])) {
+			|| endpoints.length == 2 && StrUtil.isBlank(endpoints[1])) {
 			throw new PlcConnectionException("S7 requires one or two TCP endpoints");
 		}
 		final ConfigurationFactory configurations = new ConfigurationFactory();
 		final String parameters = matcher.group(2);
 		final PlcConnectionConfiguration configuration = configurations.createConfiguration(
-				getConfigurationClass(), "s7", "tcp", endpoints[0], parameters);
+			getConfigurationClass(), "s7", "tcp", endpoints[0], parameters);
 		final TcpTransportConfiguration tcp = (TcpTransportConfiguration) configurations.createTransportConfiguration(
-				S7TcpTransportConfiguration.class, "s7", "tcp", endpoints[0], parameters);
+			S7TcpTransportConfiguration.class, "s7", "tcp", endpoints[0], parameters);
 		final ManagedS7ChannelFactory primary = createFactory(endpoints[0], tcp);
 		final ManagedS7ChannelFactory secondary = endpoints.length == 2 ? createFactory(endpoints[1], tcp) : null;
 		return new ManagedConnection(configuration, primary, secondary);
@@ -79,7 +80,7 @@ final class ManagedS7Driver extends S7Driver {
 	 * 使用未解析地址，让 DNS 和 TCP 等待都处于受限的连接操作中。
 	 */
 	private ManagedS7ChannelFactory createFactory(final String endpoint, final TcpTransportConfiguration configuration)
-			throws PlcConnectionException {
+		throws PlcConnectionException {
 		try {
 			final URI uri = new URI("tcp://" + endpoint);
 			final int port = uri.getPort() == -1 ? ISO_ON_TCP_PORT : uri.getPort();
@@ -87,7 +88,7 @@ final class ManagedS7Driver extends S7Driver {
 				throw new PlcConnectionException("Invalid S7 TCP endpoint");
 			}
 			final ManagedS7ChannelFactory factory = new ManagedS7ChannelFactory(
-					InetSocketAddress.createUnresolved(uri.getHost(), port));
+				InetSocketAddress.createUnresolved(uri.getHost(), port));
 			factory.setConfiguration(configuration);
 			return factory;
 		} catch (URISyntaxException failure) {
@@ -123,17 +124,21 @@ final class ManagedS7Driver extends S7Driver {
 		 */
 		private boolean disposed;
 
-		private ManagedConnection(final PlcConnectionConfiguration configuration, final ManagedS7ChannelFactory primary,
-								  final ManagedS7ChannelFactory secondary) {
+		private ManagedConnection(
+			final PlcConnectionConfiguration configuration,
+			final ManagedS7ChannelFactory primary,
+			final ManagedS7ChannelFactory secondary
+		) {
 			super(ManagedS7Driver.this.canPing(), ManagedS7Driver.this.canRead(), ManagedS7Driver.this.canWrite(),
-					ManagedS7Driver.this.canSubscribe(), ManagedS7Driver.this.canBrowse(), ManagedS7Driver.this.getValueHandler(),
-					configuration, primary, secondary, false,
-					configured(PROPERTY_PLC4X_FORCE_AWAIT_SETUP_COMPLETE, awaitSetupComplete()),
-					configured(PROPERTY_PLC4X_FORCE_AWAIT_DISCONNECT_COMPLETE, awaitDisconnectComplete()),
-					configured(PROPERTY_PLC4X_FORCE_AWAIT_DISCOVER_COMPLETE, awaitDiscoverComplete()),
-					ManagedS7Driver.this.getStackConfigurer(), ManagedS7Driver.this.getOptimizer(), ManagedS7Driver.this.getAuthentication());
+				ManagedS7Driver.this.canSubscribe(), ManagedS7Driver.this.canBrowse(), ManagedS7Driver.this.getValueHandler(),
+				configuration, primary, secondary, false,
+				configured(PROPERTY_PLC4X_FORCE_AWAIT_SETUP_COMPLETE, awaitSetupComplete()),
+				configured(PROPERTY_PLC4X_FORCE_AWAIT_DISCONNECT_COMPLETE, awaitDisconnectComplete()),
+				configured(PROPERTY_PLC4X_FORCE_AWAIT_DISCOVER_COMPLETE, awaitDiscoverComplete()),
+				ManagedS7Driver.this.getStackConfigurer(), ManagedS7Driver.this.getOptimizer(), ManagedS7Driver.this.getAuthentication());
 			this.primary = primary;
 			this.secondary = secondary;
+			ManagedS7Mux.install(this);
 		}
 
 		@Override
